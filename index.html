@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Loftstudio50858 – Chat</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;margin:0;background:#0b0b0c;color:#f0f0f0}
+    header{padding:20px 16px;border-bottom:1px solid #222}
+    .container{max-width:900px;margin:0 auto;padding:16px}
+    .card{background:#121214;border:1px solid #1e1e1f;border-radius:16px;padding:16px;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+    .row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+    input,select,button,textarea{font:inherit;border-radius:12px;border:1px solid #2a2a2c;background:#0f0f10;color:#fff;padding:10px}
+    input,select{height:42px}
+    textarea{width:100%;min-height:120px;resize:vertical}
+    button{background:#2b7cff;border-color:#2b7cff;padding:10px 16px;cursor:pointer}
+    button:disabled{opacity:.6;cursor:not-allowed}
+    .pill{display:inline-block;background:#1d1f24;color:#cbd5e1;border:1px solid #2a2f3a;border-radius:999px;padding:6px 10px;margin-right:6px;font-size:12px}
+    .chat{max-height:54vh;overflow:auto;background:#0e0f11;border:1px solid #1f2024;border-radius:12px;padding:12px}
+    .msg{margin:6px 0;padding:10px 12px;border-radius:12px;line-height:1.4;white-space:pre-wrap}
+    .me{background:#183153}
+    .ai{background:#1a1d24}
+    footer{opacity:.8;font-size:12px;margin-top:10px}
+    a{color:#90c2ff}
+    .small{font-size:12px;color:#aeb3bd}
+  </style>
+</head>
+<body>
+<header class="container">
+  <h1 style="margin:0">Loftstudio50858 · Direkt-Chat</h1>
+  <div class="small">Frage die Studio‑KI nach freien Slots, Preisen oder Infos. Funktioniert für Models & Fotograf:innen.</div>
+</header>
+
+<main class="container">
+  <div class="card">
+    <div class="row">
+      <select id="role">
+        <option value="fotograf">Ich bin Fotograf:in</option>
+        <option value="model">Ich bin Model</option>
+        <option value="gast">Nur Info</option>
+      </select>
+      <input id="name" placeholder="Dein Name (optional)" />
+      <button id="prefill">Beispiele</button>
+    </div>
+
+    <div class="pill">Öffnungszeiten: 08–19 Uhr (19–22 Uhr +20%)</div>
+    <div class="pill">Preis: 50€/h (ab 3. Std. 35€/h)</div>
+    <div class="pill">Storno: gleich Tag 100%, 1 Tag 50%, ≥3 Tage 0%</div>
+
+    <div id="chat" class="chat" aria-live="polite"></div>
+
+    <div class="row" style="margin-top:8px">
+      <textarea id="input" placeholder="Frag z. B.: »Welche Slots sind nächste Woche frei?«"></textarea>
+    </div>
+    <div class="row" style="justify-content:space-between">
+      <div class="small">Hinweis: Antworten kommen von einer KI mit Studio‑Wissen.</div>
+      <div>
+        <button id="send">Senden</button>
+      </div>
+    </div>
+    <footer class="small">Deployment-Hinweis: Diese Seite erwartet eine API unter <code>/api/chat</code>. Lies die README für Vercel-Schritte.</footer>
+  </div>
+</main>
+
+<script>
+const chat = document.getElementById('chat');
+const input = document.getElementById('input');
+const sendBtn = document.getElementById('send');
+const role = document.getElementById('role');
+const nameEl = document.getElementById('name');
+const prefill = document.getElementById('prefill');
+let history = [];
+
+function addMsg(text, who='ai'){
+  const el = document.createElement('div');
+  el.className = 'msg ' + (who==='me'?'me':'ai');
+  el.textContent = text;
+  chat.appendChild(el);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+prefill.onclick = () => {
+  const samples = [
+    "Welche freien 3‑Stunden‑Slots gibt es diese Woche?",
+    "Ich bin Model – wann kann ich wohnen/arbeiten im Oktober?",
+    "Was kostet 6 Stunden nach 19 Uhr?",
+    "Welche Ausstattung (Licht, Hintergründe) habt ihr?"
+  ];
+  input.value = samples[Math.floor(Math.random()*samples.length)];
+};
+
+async function send(){
+  const text = input.value.trim();
+  if(!text) return;
+  addMsg(text,'me');
+  input.value = '';
+  sendBtn.disabled = true;
+  try{
+    const res = await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ role: role.value, name: nameEl.value, message: text, history })
+    });
+    if(!res.ok) throw new Error('API Fehler ' + res.status);
+    const data = await res.json();
+    addMsg(data.reply || 'Keine Antwort erhalten.');
+    history = data.history || [];
+  }catch(e){
+    addMsg('⚠️ Verbindung zur Chat-API fehlgeschlagen. Bitte Deployment‑Schritte (README) ausführen.', 'ai');
+    console.error(e);
+  }finally{
+    sendBtn.disabled = false;
+  }
+}
+
+sendBtn.onclick = send;
+input.addEventListener('keydown', (e)=>{
+  if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); send(); }
+});
+</script>
+</body>
+</html>

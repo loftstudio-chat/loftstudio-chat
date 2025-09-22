@@ -2,119 +2,179 @@
 <html lang="de">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Loftstudio50858 – Chat</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Chat Demo</title>
   <style>
-    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;margin:0;background:#0b0b0c;color:#f0f0f0}
-    header{padding:20px 16px;border-bottom:1px solid #222}
-    .container{max-width:900px;margin:0 auto;padding:16px}
-    .card{background:#121214;border:1px solid #1e1e1f;border-radius:16px;padding:16px;box-shadow:0 6px 24px rgba(0,0,0,.3)}
-    .row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-    input,select,button,textarea{font:inherit;border-radius:12px;border:1px solid #2a2a2c;background:#0f0f10;color:#fff;padding:10px}
-    input,select{height:42px}
-    textarea{width:100%;min-height:120px;resize:vertical}
-    button{background:#2b7cff;border-color:#2b7cff;padding:10px 16px;cursor:pointer}
-    button:disabled{opacity:.6;cursor:not-allowed}
-    .pill{display:inline-block;background:#1d1f24;color:#cbd5e1;border:1px solid #2a2f3a;border-radius:999px;padding:6px 10px;margin-right:6px;font-size:12px}
-    .chat{max-height:54vh;overflow:auto;background:#0e0f11;border:1px solid #1f2024;border-radius:12px;padding:12px}
-    .msg{margin:6px 0;padding:10px 12px;border-radius:12px;line-height:1.4;white-space:pre-wrap}
-    .me{background:#183153}
-    .ai{background:#1a1d24}
-    footer{opacity:.8;font-size:12px;margin-top:10px}
-    a{color:#90c2ff}
-    .small{font-size:12px;color:#aeb3bd}
+    :root { --bg:#0f1115; --panel:#151924; --text:#eef2ff; --muted:#a3acc4; --accent:#4f7cff; --warn:#ff9b6b; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji"; background:var(--bg); color:var(--text); }
+    .wrap { max-width: 880px; margin: 24px auto; padding: 16px; }
+    .card { background: var(--panel); border: 1px solid #22283a; border-radius: 14px; overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+    header { padding: 14px 16px; border-bottom: 1px solid #22283a; display:flex; gap:12px; align-items:center; flex-wrap: wrap; }
+    header h1 { margin:0; font-size: 18px; font-weight: 600; flex:1; }
+    header .row { display:flex; gap:8px; align-items:center; flex-wrap: wrap; }
+    header input, header select { background:#0e1320; border:1px solid #25304b; color:var(--text); padding:8px 10px; border-radius:10px; outline:none; }
+    header input::placeholder { color:#7c86a8; }
+    #log { height: 56vh; overflow-y: auto; padding: 16px; display:flex; flex-direction:column; gap:10px; scroll-behavior: smooth; }
+    .msg { max-width: 85%; padding: 10px 12px; border:1px solid #22283a; border-radius: 12px; line-height:1.35; white-space: pre-wrap; }
+    .me { align-self: flex-end; background:#1a2032; }
+    .ai { align-self: flex-start; background:#101628; }
+    .sys { align-self:center; background:#101628; color:var(--muted); font-size: 13px; }
+    footer { display:flex; gap:8px; padding: 12px; border-top:1px solid #22283a; background:#0f1322; }
+    footer input[type="text"] { flex:1; background:#0e1320; border:1px solid #25304b; color:var(--text); padding:12px; border-radius: 12px; outline:none; }
+    footer button { background:var(--accent); color:white; border:0; padding:12px 16px; border-radius:12px; cursor:pointer; font-weight:600; }
+    footer button[disabled] { opacity:.6; cursor:not-allowed; }
+    .bar { display:flex; gap:10px; align-items:center; color:var(--muted); font-size:13px; }
+    .dot { width:8px; height:8px; border-radius:999px; background:#3a445f; display:inline-block; }
+    .dot.live { background:#39d353; }
+    .warn { color: var(--warn); }
+    a.mini { color:#9fb5ff; text-decoration:underline; }
+    @media (max-width: 640px) {
+      header h1 { flex-basis:100%; }
+      #log { height: 50vh; }
+    }
   </style>
 </head>
 <body>
-<header class="container">
-  <h1 style="margin:0">Loftstudio50858 · Direkt-Chat</h1>
-  <div class="small">Frage die Studio‑KI nach freien Slots, Preisen oder Infos. Funktioniert für Models & Fotograf:innen.</div>
-</header>
+  <div class="wrap">
+    <div class="card">
+      <header>
+        <h1>Chat Demo</h1>
+        <div class="row">
+          <label for="role" style="font-size:13px; color:var(--muted)">Rolle</label>
+          <select id="role" aria-label="Rolle">
+            <option value="user" selected>User</option>
+            <option value="system">System</option>
+            <option value="assistant">Assistant</option>
+          </select>
+          <input id="name" type="text" placeholder="Dein Name (optional)" />
+        </div>
+        <div class="bar" id="statusBar">
+          <span class="dot" id="netDot" title="Netzwerkstatus"></span>
+          <span id="statusText">Bereit</span>
+          <span id="apiBase" style="margin-left:6px; opacity:.7"></span>
+        </div>
+      </header>
 
-<main class="container">
-  <div class="card">
-    <div class="row">
-      <select id="role">
-        <option value="fotograf">Ich bin Fotograf:in</option>
-        <option value="model">Ich bin Model</option>
-        <option value="gast">Nur Info</option>
-      </select>
-      <input id="name" placeholder="Dein Name (optional)" />
-      <button id="prefill">Beispiele</button>
+      <div id="log" aria-live="polite"></div>
+
+      <footer>
+        <input id="input" type="text" placeholder="Nachricht eingeben und Enter drücken …" autocomplete="off" />
+        <button id="sendBtn" type="button">Senden</button>
+      </footer>
     </div>
 
-    <div class="pill">Öffnungszeiten: 08–19 Uhr (19–22 Uhr +20%)</div>
-    <div class="pill">Preis: 50€/h (ab 3. Std. 35€/h)</div>
-    <div class="pill">Storno: gleich Tag 100%, 1 Tag 50%, ≥3 Tage 0%</div>
-
-    <div id="chat" class="chat" aria-live="polite"></div>
-
-    <div class="row" style="margin-top:8px">
-      <textarea id="input" placeholder="Frag z. B.: »Welche Slots sind nächste Woche frei?«"></textarea>
-    </div>
-    <div class="row" style="justify-content:space-between">
-      <div class="small">Hinweis: Antworten kommen von einer KI mit Studio‑Wissen.</div>
-      <div>
-        <button id="send">Senden</button>
-      </div>
-    </div>
-    <footer class="small">Deployment-Hinweis: Diese Seite erwartet eine API unter <code>/api/chat</code>. Lies die README für Vercel-Schritte.</footer>
+    <p style="margin-top:10px; color:var(--muted); font-size:13px">
+      Tipp: Auf GitHub Pages brauchst du ein externes Backend. Siehe <span class="warn">API_URL</span> im Code.
+    </p>
   </div>
-</main>
 
-<script>
-const chat = document.getElementById('chat');
-const input = document.getElementById('input');
-const sendBtn = document.getElementById('send');
-const role = document.getElementById('role');
-const nameEl = document.getElementById('name');
-const prefill = document.getElementById('prefill');
-let history = [];
+  <script>
+    // ======= Konfiguration =======
+    // Falls dein Backend auf einer anderen Domain läuft (z. B. Vercel/Render), trage hier die Basis-URL ein:
+    const ABSOLUTE_API_BASE = 'https://loftstudio-chat.vercel.app'; // <— HIER ERSETZEN!
+    // Wenn true => nutzt immer ABSOLUTE_API_BASE. Wenn false => versucht relative Route /api/chat (gleicher Origin).
+    const PREFER_ABSOLUTE_API_URL = true;
 
-function addMsg(text, who='ai'){
-  const el = document.createElement('div');
-  el.className = 'msg ' + (who==='me'?'me':'ai');
-  el.textContent = text;
-  chat.appendChild(el);
-  chat.scrollTop = chat.scrollHeight;
-}
+    // ======= Element-Refs / State =======
+    const input   = document.getElementById('input');
+    const sendBtn = document.getElementById('sendBtn');
+    const roleEl  = document.getElementById('role');
+    const nameEl  = document.getElementById('name');
+    const log     = document.getElementById('log');
+    const netDot  = document.getElementById('netDot');
+    const statusText = document.getElementById('statusText');
+    const apiBaseEl  = document.getElementById('apiBase');
 
-prefill.onclick = () => {
-  const samples = [
-    "Welche freien 3‑Stunden‑Slots gibt es diese Woche?",
-    "Ich bin Model – wann kann ich wohnen/arbeiten im Oktober?",
-    "Was kostet 6 Stunden nach 19 Uhr?",
-    "Welche Ausstattung (Licht, Hintergründe) habt ihr?"
-  ];
-  input.value = samples[Math.floor(Math.random()*samples.length)];
-};
+    let history = [];
 
-async function send(){
-  const text = input.value.trim();
-  if(!text) return;
-  addMsg(text,'me');
-  input.value = '';
-  sendBtn.disabled = true;
-  try{
-    const res = await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ role: role.value, name: nameEl.value, message: text, history })
+    // ======= Hilfsfunktionen UI =======
+    function addMsg(text, who='ai') {
+      const div = document.createElement('div');
+      div.className = 'msg ' + (who==='me' ? 'me' : who==='sys' ? 'sys' : 'ai');
+      div.textContent = String(text ?? '');
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+    function setBusy(busy) {
+      sendBtn.disabled = !!busy;
+      netDot.classList.toggle('live', !!busy);
+      statusText.textContent = busy ? 'Senden …' : 'Bereit';
+    }
+    function apiUrl(path) {
+      if (PREFER_ABSOLUTE_API_URL) {
+        return ABSOLUTE_API_BASE.replace(/\/+$/, '') + path;
+      }
+      return path; // relative (gleicher Origin)
+    }
+
+    // Statusanzeige der verwendeten Basis-URL
+    (function showApiBase() {
+      const usingAbs = PREFER_ABSOLUTE_API_URL ? ABSOLUTE_API_BASE : window.location.origin;
+      apiBaseEl.textContent = `· API: ${usingAbs}`;
+    })();
+
+    // ======= Kernfunktion =======
+    async function send(){
+      const text = input.value.trim();
+      if (!text) return;
+
+      addMsg(text, 'me');
+      input.value = '';
+      setBusy(true);
+
+      const payload = {
+        role: roleEl?.value || 'user',
+        name: nameEl?.value || '',
+        message: text,
+        history
+      };
+
+      try {
+        const res = await fetch(apiUrl('/api/chat'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+
+        if (!res.ok) {
+          const errText = await res.text().catch(() => '');
+          console.error('API error', res.status, errText);
+          addMsg(`⚠️ API-Fehler ${res.status}: ${errText || 'Keine Details vom Server.'}`, 'ai');
+          return;
+        }
+
+        // Robust gegen leere/ungültige JSONs
+        let data;
+        try {
+          data = await res.json();
+        } catch (e) {
+          throw new Error('Ungültiges JSON vom Server: ' + e.message);
+        }
+
+        addMsg(data?.reply ?? 'Keine Antwort erhalten.', 'ai');
+        if (Array.isArray(data?.history)) history = data.history;
+
+      } catch (e) {
+        console.error('Network/Runtime error', e);
+        addMsg('⚠️ Netzwerkfehler – Details in der Konsole prüfen (CORS/URL/Server).', 'ai');
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    // ======= Events =======
+    sendBtn.addEventListener('click', send);
+    input.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' && !ev.shiftKey) {
+        ev.preventDefault();
+        send();
+      }
     });
-    if(!res.ok) throw new Error('API Fehler ' + res.status);
-    const data = await res.json();
-    addMsg(data.reply || 'Keine Antwort erhalten.');
-    history = data.history || [];
-  }catch(e){
-    addMsg('⚠️ Verbindung zur Chat-API fehlgeschlagen. Bitte Deployment‑Schritte (README) ausführen.', 'ai');
-    console.error(e);
-  }finally{
-    sendBtn.disabled = false;
-  }
-}
 
-sendBtn.onclick = send;
-input.addEventListener('keydown', (e)=>{
-  if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); send(); }
-});
-</script>
+    // Begrüßungsnachricht
+    addMsg('👋 Hallo! Sende mir eine Nachricht, ich leite sie an die Chat-API weiter.', 'sys');
+  </script>
 </body>
 </html>
+
